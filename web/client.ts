@@ -14,7 +14,7 @@ async function data(payload?:unknown){
  const {data,error}=await supabase.rpc('roam_data',{payload:payload??null});
  if(error)throw new Error(error.message);return data;
 }
-export const services:LedgerServices={basePath,cacheName:'roam-pages-shell-v4',databaseName:'roam-pages-v1',data,
+export const services:LedgerServices={basePath,invitationBaseUrl:new URL(basePath+'invite/',location.origin).href,cacheName:'roam-pages-shell-v4',databaseName:'roam-pages-v1',data,
  isOnline:connectionOnline,
  async uploadReceipt(id,photo){
   if(!supabase)throw new Error('Sign in first.');
