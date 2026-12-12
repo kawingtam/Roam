@@ -35,11 +35,11 @@ function Review(){
    const rpc=payload.action==='review'?'roam_review_registrations':'roam_manage_registration_accounts';
    const {error}=await client.rpc(rpc,{payload});
    if(error)throw Error(error.message||'Could not save the account change.');
-   setMessage(payload.action==='delete'?'Empty account deleted.':payload.action==='rename'?'Display name updated.':'Access decision saved.');await load();
+   setMessage(payload.action==='delete'?'Account deleted.':payload.action==='rename'?'Display name updated.':'Access decision saved.');await load();
   }catch(e){setError((e as Error).message);throw e;}finally{setBusy(false);}
  }
  async function refresh(){setBusy(true);setError('');try{await load();}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
- return <main><p className="eyebrow">ROAM · ADMINISTRATOR</p><h1>Accounts &amp; registrations</h1><p className="intro">Private account management outside the Roam app. Only you, the registration owner, can review access, edit display names, and delete empty accounts.</p>
+ return <main><p className="eyebrow">ROAM · ADMINISTRATOR</p><h1>Accounts &amp; registrations</h1><p className="intro">Private account management outside the Roam app. Only you, the registration owner, can review access, edit display names, and delete accounts.</p>
  {error&&<p className="error" role="alert">{error}</p>}{message&&<p role="status">{message}</p>}
  {!requests?<form onSubmit={login}><label>Administrator<input value={OWNER} readOnly autoComplete="username"/></label><label>Password<input type="password" name="password" required autoComplete="current-password"/></label><p className="meta">Use your Roam account password, not your Gmail or Supabase dashboard password.</p><button disabled={busy}>{busy?'Signing in…':'Sign in to review'}</button></form>:<Accounts accounts={requests} total={total} busy={busy} target={target} onChange={change} onRefresh={refresh} onSignOut={async()=>{await client?.auth.signOut({scope:'local'});setRequests(null);setError('');setMessage('');}}/>}
 
