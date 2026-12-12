@@ -32,10 +32,16 @@ function Review(){
   if(!client||busy)throw Error('Review service is busy.');
   setBusy(true);setError('');setMessage('');
   try{
+   if(payload.action==='resend'){
+    const {error}=await client.rpc('roam_resend_decision_email',{target:payload.user_id});
+    if(error)throw Error(error.message);
+    setMessage('Decision email queued.');
+    return;
+   }
    const rpc=payload.action==='review'?'roam_review_registrations':'roam_manage_registration_accounts';
    const {error}=await client.rpc(rpc,{payload});
    if(error)throw Error(error.message||'Could not save the account change.');
-   setMessage(payload.action==='delete'?'Account deleted.':payload.action==='rename'?'Display name updated.':'Access decision saved.');await load();
+   setMessage(payload.action==='delete'?'Account deleted.':payload.action==='rename'?'Display name updated.':'Access decision saved. Decision email queued.');await load();
   }catch(e){setError((e as Error).message);throw e;}finally{setBusy(false);}
  }
  async function refresh(){setBusy(true);setError('');try{await load();}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
