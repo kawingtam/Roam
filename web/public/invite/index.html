@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Roam trip invitation</title>
+</head>
+<body>
+  <p><a id="continue" href="../">Continue to Roam</a></p>
+  <script>
+    const token = new URLSearchParams(location.search).get('invite');
+    const destination = new URL('../', location.href);
+    if (token && /^[A-Za-z0-9_-]{32,100}$/.test(token)) {
+      destination.searchParams.set('invite', token);
+    }
+    document.getElementById('continue').href = destination.href;
+    location.replace(destination.href);
+  </script>
+</body>
+</html>
