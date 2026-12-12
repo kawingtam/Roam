@@ -31,10 +31,24 @@ await db.query(`insert into public.roam_expenses(id,trip,"user",amount,currency,
 await db.query(`insert into storage.objects(bucket_id,name,owner_id) values('roam-receipts','fixture.png',$1)`,[id(6)]);
 await db.query(`insert into public.roam_members(trip,"user") values('fixture-trip',$1)`,[id(7)]);
 await db.query(`insert into public.roam_categories(id,trip,name,icon,aliases,key,creator) values('fixture-category','fixture-trip','Fixture','other','[]','fixture-key',$1)`,[id(8)]);
-await as(1);for(let n=4;n<=8;n++)await assert.rejects(()=>manage({action:'delete',user_id:id(n),confirm_email:`test${n}@example.test`}),/has Roam data/);
+await db.query("update public.roam_registration_requests set status='approved' where user_id=$1",[id(7)]);
+await as(1);
+const deleteFixture=n=>({action:'delete',user_id:id(n),confirm_email:`test${n}@example.test`});
+for(const n of [4,5,8])await assert.rejects(()=>manage(deleteFixture(n)),/Select an approved remaining member/);
+await assert.rejects(()=>manage({...deleteFixture(5),recipients:{'fixture-trip':id(3)}}),/Select an approved remaining member/);
+for(const n of [4,5,8]){
+ const account=(await manage({action:'list'})).accounts.find(a=>a.user_id===id(n));
+ assert.equal(account.transfer_trips[0].members[0].id,id(7));
+ const response=await manage({...deleteFixture(n),recipients:{'fixture-trip':id(7)}});
+ assert(!response.accounts.some(a=>a.user_id===id(n)));
+}
+await manage(deleteFixture(6));
 result=await manage({action:'delete',user_id:id(3),confirm_email:'test3@example.test'});assert(!result.accounts.some(a=>a.user_id===id(3)));
-await db.exec('reset role');assert.equal((await db.query('select count(*)::int n from auth.users where id=$1',[id(3)])).rows[0].n,0);assert.equal((await db.query('select count(*)::int n from roam_private.account_review_audit')).rows[0].n,3);assert.equal((await db.query('select count(*)::int n from public.roam_trips')).rows[0].n,1);assert.equal((await db.query('select count(*)::int n from public.roam_expenses')).rows[0].n,1);
+await db.exec('reset role');assert.equal((await db.query('select count(*)::int n from auth.users where id=$1',[id(3)])).rows[0].n,0);assert.equal((await db.query('select count(*)::int n from roam_private.account_review_audit')).rows[0].n,7);
+const transfer=(await db.query(`select t.owner,e."user",e.amount::int,c.creator from public.roam_trips t join public.roam_expenses e on e.trip=t.id join public.roam_categories c on c.trip=t.id`)).rows[0];
+assert.deepEqual(transfer,{owner:id(7),user:id(7),amount:100,creator:id(7)});
+assert.equal((await db.query('select count(*)::int n from public.roam_trips')).rows[0].n,1);assert.equal((await db.query('select count(*)::int n from public.roam_expenses')).rows[0].n,1);
 await as(3);await assert.rejects(()=>db.query('select public.roam_data(null::jsonb)'),/approved|registration/i);
 await as(2);await assert.rejects(()=>db.query('select * from roam_private.account_review_audit'),/permission denied/);
-console.log('PASS: sole-owner authorization, atomic name changes, typed deletion confirmation, administrator protection, approved empty-account deletion, every data-reference guard, audit trail, and stale-token data denial after fixture deletion. No live users changed.');
+console.log('PASS: sole-owner authorization, atomic name changes, typed deletion confirmation, administrator protection, approved empty-account deletion, approved recipient validation, trip ownership transfer, and expense amount preservation, audit trail, and stale-token data denial after fixture deletion. No live users changed.');
 await db.close();
